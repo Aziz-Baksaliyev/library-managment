@@ -2,6 +2,7 @@ package com.library.managment.service;
 
 import com.library.managment.model.dto.auth.AuthResponse;
 import com.library.managment.model.dto.auth.LoginRequest;
+import com.library.managment.model.dto.auth.LoginResponse;
 import com.library.managment.model.dto.auth.RegisterRequest;
 import com.library.managment.model.entity.User;
 import com.library.managment.model.enums.Role;
@@ -9,6 +10,7 @@ import com.library.managment.model.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.java.Log;
 import org.apache.coyote.BadRequestException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -30,15 +32,16 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
+    private final JwtService jwtService;
 
     public AuthResponse register(RegisterRequest request) {
 
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new RuntimeException("Username Already Exist.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username Already Exist.");
         }
 
         if (userRepository.existsByUsername(request.getEmail())) {
-            throw new RuntimeException("Email Already Exist.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email Already Exist.");
         }
 
         User user = new User();
@@ -65,51 +68,21 @@ public class AuthService {
         );
     }
 
-    public AuthResponse login(
-            LoginRequest request,
-            HttpServletRequest httpServletRequest,
-            HttpServletResponse httpServletResponse
+    public LoginResponse login(
+            LoginRequest request
     ) {
-        Authentication authentication;
 
-        try {
-            authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            request.getUsername(),
-                            request.getPassword()
-                    )
-            );
-        } catch (BadRequestException ex) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Invalid username or password."
-            );
+        User user = userRepository.findByUsername(request.getUsername())
+                .orElseThrow(() -> new BadRequestException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password")
         }
 
-        HttpServletRequest.getSession(true);
-        HttpServletRequest.changeSessionId();
-
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-
-        context.setAuthentication(authentication);
-        SecurityContextHolder.setContext(context);
-
-        securityContextRepository.saveContext(
-                context,
-                HttpServletRequest,
-                HttpServletResponse
+        String token = jwtService.generateToken(
+                user.getUsername(),
+                user.getRole().name()
         );
-
-        String role = authentication.getAuthorities()
-                .iterator()
-                .next()
-                .getAuthority()
-                .replaceFirst("^ROLE_", "");
-
-        return new AuthResponse(
-                "Login successful",
-                authentication.getName(),
-                role
-        );
+        return new LoginResponse(token, "Bearer");
     }
 }

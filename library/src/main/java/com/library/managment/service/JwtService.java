@@ -13,10 +13,8 @@ import java.util.function.Function;
 
 @Service
 public class JwtService {
-
     @Value("${jwt.secret}")
     private String secret;
-
     @Value("${jwt.expiration}")
     private long expiration;
 
@@ -26,6 +24,7 @@ public class JwtService {
     }
 
     public String generateToken(String username, String role) {
+
         return Jwts.builder()
                 .subject(username)
                 .claim("role", role)
@@ -36,7 +35,9 @@ public class JwtService {
     }
 
     public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+        return extractClaim(
+                token, Claims::getSubject
+        );
     }
 
     public String extractRole(String token) {

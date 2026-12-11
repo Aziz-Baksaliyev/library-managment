@@ -6,7 +6,9 @@ import com.library.managment.model.repository.RefreshTokenRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -61,5 +63,28 @@ public class RefreshTokenService {
         refreshTokenRepository.save(refreshToken);
 
         return rawToken;
+    }
+
+
+    @Transactional
+    public User validateRefreshToken(String rawToken) {
+
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(hashToken(rawToken))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Invalid refresh token"
+                ));
+        if (!refreshToken.getExpiryDate().isAfter(Instant.now())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Refresh token expired"
+            );
+        }
+        return refreshToken.getUser();
+    }
+
+    @Transactional
+    public void deleteRefreshToken(String rawToken) {
+        refreshTokenRepository.deleteByTokenHash(hashToken(rawToken));
     }
 }

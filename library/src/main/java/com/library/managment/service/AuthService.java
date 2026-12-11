@@ -1,24 +1,16 @@
 package com.library.managment.service;
 
-import com.library.managment.model.dto.auth.AuthResponse;
-import com.library.managment.model.dto.auth.LoginRequest;
-import com.library.managment.model.dto.auth.LoginResponse;
-import com.library.managment.model.dto.auth.RegisterRequest;
+import com.library.managment.model.dto.auth.*;
 import com.library.managment.model.entity.User;
 import com.library.managment.model.enums.Role;
+import com.library.managment.model.repository.RefreshTokenRepository;
 import com.library.managment.model.repository.UserRepository;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.java.Log;
-import org.apache.coyote.BadRequestException;
+import com.library.managment.restapi.exception.BadRequestException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
@@ -33,6 +25,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final JwtService jwtService;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     public AuthResponse register(RegisterRequest request) {
 
@@ -68,6 +61,8 @@ public class AuthService {
         );
     }
 
+    @Transactional
+
     public LoginResponse login(
             LoginRequest request
     ) {
@@ -76,13 +71,36 @@ public class AuthService {
                 .orElseThrow(() -> new BadRequestException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password")
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
         }
 
         String token = jwtService.generateToken(
                 user.getUsername(),
                 user.getRole().name()
         );
+
+        String refreshToken = refreshTokenService.createRefreshToken(user);
         return new LoginResponse(token, "Bearer");
+    }
+
+    public LoginResponse refresh(RefreshTokenRequest request) {
+        User user = refreshTokenService.validateRefreshToken(request.refreshToken());
+
+        String newAccessToken = jwtService.generateToken(
+                user.getUsername(),
+                user.getRole().name()
+        );
+
+        return new LoginResponse(
+                newAccessToken,
+                "Bearer",
+                request.refreshToken()
+        );
+    }
+
+    public void logout(RefreshTokenRequest request) {
+        refreshTokenService.deleteRefreshToken(
+                request.refreshToken()
+        );
     }
 }

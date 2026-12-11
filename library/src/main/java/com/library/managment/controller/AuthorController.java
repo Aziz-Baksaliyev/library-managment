@@ -1,54 +1,55 @@
 package com.library.managment.controller;
 
-import com.library.managment.model.dto.author.AuthorRequest;
-import com.library.managment.model.dto.author.AuthorResponse;
-import com.library.managment.model.entity.Author;
-import com.library.managment.service.AuthorService;
-
-import org.springframework.data.domain.Page;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
+import com.library.managment.dto.auth.AuthResponse;
+import com.library.managment.dto.auth.LoginRequest;
+import com.library.managment.dto.auth.LoginResponse;
+import com.library.managment.dto.auth.RefreshTokenRequest;
+import com.library.managment.dto.auth.RegisterRequest;
+import com.library.managment.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-public class AuthorController {
+@RequiredArgsConstructor
+@RequestMapping("/api/auth")
+@Tag(name = "AuthAPI Controller", description = "End-Points for Authorization")
+public class AuthController {
 
-    private final AuthorService authorService;
+    private final AuthService authService;
 
-    public AuthorController(AuthorService authorService) {
-        this.authorService = authorService;
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+        AuthResponse response = authService.register(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED) // 201
+                .body(response);
     }
 
-    @GetMapping("/")
-    public List<AuthorResponse> getAllAuthors() {
-        return authorService.getAll();
+    @ResponseStatus(HttpStatus.OK)
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 
-    @GetMapping("/paginated")
-    public Page<AuthorResponse> getAllPaginated(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size
-    ) {
-        return authorService.getAllPaginated(page, size);
+    @Operation(summary = "Refresh token")
+    @PostMapping("/refresh")
+    public LoginResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return authService.refresh(request);
     }
 
-    @GetMapping("/{id}")
-    public Author getAuthorById(@PathVariable Long id) {
-        return authorService.getById(id);
-    }
-
-    @PostMapping("/")
-    public AuthorResponse creatAuthor(@RequestBody AuthorRequest authorRequest) {
-        return authorService.create(authorRequest);
-    }
-
-    @PutMapping("/update/{id}")
-    public AuthorResponse updateAuthor(@PathVariable Long id, @RequestBody AuthorRequest request) {
-        return authorService.update(id, request);
-    }
-
-    @DeleteMapping("/delete/{id}")
-    public void deleteAuthor(@PathVariable Long id) {
-        authorService.delete(id);
+    @PostMapping("/logout")
+    public void logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request);
     }
 }

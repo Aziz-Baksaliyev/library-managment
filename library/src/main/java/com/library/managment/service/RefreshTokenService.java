@@ -84,6 +84,15 @@ public class RefreshTokenService {
     }
 
     @Transactional
+    public void updateAccessTokenId(
+            RefreshToken refreshToken,
+            String newAccessTokenId
+    ) {
+        refreshToken.getAccessTokenId(newAccessTokenId);
+        refreshTokenRepository.save(refreshToken);
+    }
+
+    @Transactional
     public void deleteRefreshToken(String rawToken) {
         refreshTokenRepository.deleteByTokenHash(hashToken(rawToken));
     }

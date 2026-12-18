@@ -1,4 +1,4 @@
-package com.library.managment.controller;
+package com.library.managment.controller.viewcontroller;
 
 import com.library.managment.dto.auth.AuthResponse;
 import com.library.managment.dto.auth.LoginRequest;

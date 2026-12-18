@@ -1,6 +1,7 @@
 package com.library.managment.service;
 
 import com.library.managment.model.dto.auth.*;
+import com.library.managment.model.entity.RefreshToken;
 import com.library.managment.model.entity.User;
 import com.library.managment.model.enums.Role;
 import com.library.managment.model.repository.RefreshTokenRepository;
@@ -15,6 +16,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -83,12 +86,22 @@ public class AuthService {
         return new LoginResponse(token, "Bearer");
     }
 
+    @Transactional
     public LoginResponse refresh(RefreshTokenRequest request) {
+        RefreshToken refreshToken = refreshTokenService.validateRefreshToken(request.refreshToken());
+
         User user = refreshTokenService.validateRefreshToken(request.refreshToken());
+
+        String newAccessTokenId = UUID.randomUUID().toString();
 
         String newAccessToken = jwtService.generateToken(
                 user.getUsername(),
                 user.getRole().name()
+        );
+
+        refreshTokenService.updateAccessTokenId(
+                refreshToken,
+                newAccessTokenId
         );
 
         return new LoginResponse(

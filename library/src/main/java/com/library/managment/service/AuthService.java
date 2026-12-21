@@ -29,7 +29,10 @@ public class AuthService {
     private final SecurityContextRepository securityContextRepository;
     private final JwtService jwtService;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final OtpService otpService;
 
+
+    @Transactional
     public AuthResponse register(RegisterRequest request) {
 
         if (userRepository.existsByUsername(request.getUsername())) {
@@ -46,6 +49,7 @@ public class AuthService {
         user.setEmail(request.getEmail());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole(Role.USER);
+        user.setEmailVerified(false);
 
         try {
             userRepository.saveAndFlush(user);

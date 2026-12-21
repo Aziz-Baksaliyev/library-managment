@@ -1,19 +1,20 @@
 package com.library.managment.controller;
 
 
-import com.library.managment.model.dto.auth.AuthResponse;
-import com.library.managment.model.dto.auth.LoginRequest;
-import com.library.managment.model.dto.auth.LoginResponse;
-import com.library.managment.model.dto.auth.RefreshTokenRequest;
-import com.library.managment.model.dto.auth.RegisterRequest;
+import com.library.managment.model.dto.auth.*;
 import com.library.managment.service.AuthService;
+import com.library.managment.service.OtpService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final OtpService otpService;
 
     @PostMapping("/register")
     @Operation(summary = "Register new user")
@@ -49,5 +51,26 @@ public class AuthController {
     @Operation(summary = "Logout user")
     public void logout(@Valid @RequestBody RefreshTokenRequest request) {
         authService.logout(request);
+    }
+
+    @PostMapping("/verify-email")
+    public Map<String, String> verifyEmail(
+            @Valid @RequestBody VerifyEmailRequest request
+    ) {
+        boolean verified = otpService.verifyOtp(
+                request.email(),
+                request.code()
+        );
+
+        if(!verified) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid, expired or blocked OTP code!"
+            );
+        }
+        return Map.of(
+                "message",
+                "Email verified successfully!"
+        );
     }
 }

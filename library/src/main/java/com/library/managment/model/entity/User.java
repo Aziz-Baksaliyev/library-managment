@@ -25,4 +25,10 @@ public class User {
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private Role role;
+
+    public boolean isEmailVerified() {
+    }
+
+    public void setEmailVerified(boolean b) {
+    }
 }

@@ -3,8 +3,7 @@ package com.library.managment.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.stereotype.Service;
+
 
 @RequiredArgsConstructor
 public class EmailService {
@@ -33,5 +32,14 @@ public class EmailService {
         );
 
         mailSender.send(message);
+    }
+
+    public void sendPasswordResetEmail(
+            String email,
+            String code
+    ) {
+
+
+
     }
 }

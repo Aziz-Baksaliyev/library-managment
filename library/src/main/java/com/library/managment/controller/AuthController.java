@@ -73,4 +73,25 @@ public class AuthController {
                 "Email verified successfully!"
         );
     }
+
+    @PostMapping("/forgot-password")
+    public Map<String, String> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.forgotPassword(request);
+
+        return Map.of(
+                "message", "OTP sent!"
+        );
+    }
+
+
+    @PostMapping("/reset-password")
+    public Map<String, String> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        if (!authService.resetPasswordRequest(request)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired OTP!");
+        }
+        return Map.of(
+                "message",
+                "Password reset successfully!"
+        )
+    }
 }

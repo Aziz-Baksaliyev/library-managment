@@ -7,6 +7,7 @@ import com.library.managment.model.enums.Role;
 import com.library.managment.model.repository.RefreshTokenRepository;
 import com.library.managment.model.repository.UserRepository;
 import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import com.library.managment.restapi.exception.BadRequestException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -119,5 +120,11 @@ public class AuthService {
         refreshTokenService.deleteRefreshToken(
                 request.refreshToken()
         );
+    }
+
+    public void forgotPassword(@Valid ForgotPasswordRequest request) {
+    }
+
+    public boolean resetPasswordRequest(@Valid ResetPasswordRequest request) {
     }
 }
